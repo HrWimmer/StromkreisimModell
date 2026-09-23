@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physik 8: Der elektrische Stromkreis im Modell</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .drag-item { 
+            touch-action: none; 
+            cursor: grab; 
+            user-select: none; 
+            -webkit-user-select: none; 
+            -webkit-touch-callout: none;
+        }
+        .drag-item:active { cursor: grabbing; }
+        .drop-zone.hovered { border-color: #3b82f6; background-color: #eff6ff; }
+        .drop-zone.correct { border-color: #22c55e; background-color: #f0fdf4; }
+        .drop-zone.incorrect { border-color: #ef4444; background-color: #fef2f2; }
+    </style>
+</head>
+<body class="min-h-full flex flex-col text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-800 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-amber-400 text-slate-900 rounded-xl shadow-md font-bold text-xl">
+                    <i class="fa-solid fa-bolt"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight sm:text-2xl">Physik 8. Klasse – LehrplanPLUS Bayern</h1>
+                    <p class="text-xs text-blue-200 font-medium">Zu 1.2 Der elektrische Stromkreis im Modell (Analogien)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-3 bg-white/10 backdrop-blur-md p-1.5 rounded-2xl border border-white/20">
+                <button id="globalPowerBtn" onclick="toggleAllPower()" class="flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-md bg-emerald-500 hover:bg-emerald-600 text-white">
+                    <i id="globalPowerIcon" class="fa-solid fa-play"></i>
+                    <span id="globalPowerText">Alle starten</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-8">
+
+        <!-- Info Intro Banner with Prominent Voltage & Speed Control -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div class="space-y-1 max-w-2xl">
+                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                    <i class="fa-solid fa-graduation-cap"></i> Modellbildung in der Physik
+                </div>
+                <h2 class="text-lg font-bold text-slate-900">Interaktive Modell-Analyse & Zuordnungsaufgabe</h2>
+                <p class="text-sm text-slate-600">
+                    Beobachte die drei Modelle in Aktion. Schalte die einzelnen Simulationen nach Bedarf an und aus.
+                    Fülle anschließend die Lücken des Arbeitsblatts per <strong>Drag & Drop</strong> mit den passenden Kärtchen aus.
+                </p>
+            </div>
+
+            <!-- Prominent Voltage & Speed Control Box -->
+            <div class="w-full lg:w-auto bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 p-3.5 rounded-2xl flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2.5 bg-amber-400 text-amber-950 rounded-xl font-black text-lg shadow-sm flex items-center justify-center">
+                        <i class="fa-solid fa-car-battery"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-amber-900 uppercase tracking-wide">Elektrische Spannung</div>
+                        <div id="voltageDisplay" class="text-xl font-extrabold text-amber-600">4,5 V</div>
+                    </div>
+                </div>
+
+                <div class="h-8 w-px bg-amber-200 hidden sm:block"></div>
+
+                <div class="space-y-1 w-full sm:w-auto">
+                    <div class="flex justify-between items-center text-xs font-semibold text-slate-700 gap-4">
+                        <span>Antriebsstärke / Tempo:</span>
+                        <span id="speedValueText" class="text-amber-700 font-bold">1.0x</span>
+                    </div>
+                    <input type="range" id="speedSlider" min="0.5" max="2.5" step="0.1" value="1" class="w-full sm:w-36 accent-amber-500 cursor-pointer" oninput="updateSpeed(this.value)">
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Models Canvas Section -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- Card 1: Fahrradkettenmodell -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+                <div class="bg-slate-100 border-b border-slate-200 p-3.5 flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-bicycle text-slate-700 text-lg"></i>
+                        <h3 class="font-bold text-slate-800 text-sm">Fahrradkettenmodell</h3>
+                    </div>
+                    <button id="btnToggleBike" onclick="toggleModel('bike')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition-colors flex items-center gap-1">
+                        <i id="iconBike" class="fa-solid fa-play text-[10px]"></i> <span id="textBike">Start</span>
+                    </button>
+                </div>
+                <div class="relative bg-slate-950 flex-grow min-h-[250px] flex items-center justify-center p-2">
+                    <canvas id="canvasBike" width="360" height="240" class="w-full h-auto rounded-lg"></canvas>
+                    <div id="badgeBikeHeat" class="absolute bottom-3 right-3 bg-amber-500/90 text-white text-[10px] font-bold px-2 py-1 rounded-md opacity-0 transition-opacity flex items-center gap-1 shadow-md">
+                        <i class="fa-solid fa-fire"></i> Reibungswärme!
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-600 space-y-1">
+                    <p><strong>Antrieb:</strong> Tretkurbel setzt Kettenglieder in Bewegung.</p>
+                    <p><strong>Wirkung:</strong> Bremsklotz am Ritzel hemmt die Kette und erwärmt sich.</p>
+                </div>
+            </div>
+
+            <!-- Card 2: Elektrischer Stromkreis -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition-shadow ring-2 ring-amber-400/30">
+                <div class="bg-amber-50 border-b border-amber-200 p-3.5 flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-bolt text-amber-500 text-lg"></i>
+                        <h3 class="font-bold text-slate-900 text-sm">Elektrischer Stromkreis</h3>
+                    </div>
+                    <button id="btnToggleElectric" onclick="toggleModel('electric')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-200 hover:bg-amber-300 text-amber-900 transition-colors flex items-center gap-1">
+                        <i id="iconElectric" class="fa-solid fa-play text-[10px]"></i> <span id="textElectric">Schalter schließen</span>
+                    </button>
+                </div>
+                <div class="relative bg-slate-950 flex-grow min-h-[250px] flex items-center justify-center p-2">
+                    <canvas id="canvasElectric" width="360" height="240" class="w-full h-auto rounded-lg"></canvas>
+                    <div id="badgeElectricLight" class="absolute bottom-3 right-3 bg-amber-400 text-slate-950 text-[10px] font-bold px-2 py-1 rounded-md opacity-0 transition-opacity flex items-center gap-1 shadow-lg">
+                        <i class="fa-regular fa-lightbulb"></i> Glühlampe leuchtet!
+                    </div>
+                </div>
+                <div class="p-3 bg-amber-50/50 border-t border-amber-200/60 text-xs text-slate-600 space-y-1">
+                    <p><strong>Quelle:</strong> Batterie treibt Elektronen vom Minus- zum Pluspol an.</p>
+                    <p><strong>Wirkung:</strong> Elektronen durchströmen die Glühlampe.</p>
+                </div>
+            </div>
+
+            <!-- Card 3: Wasserstromkreis -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+                <div class="bg-cyan-50 border-b border-cyan-200 p-3.5 flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-water text-cyan-600 text-lg"></i>
+                        <h3 class="font-bold text-slate-800 text-sm">Wasserstromkreis</h3>
+                    </div>
+                    <button id="btnToggleWater" onclick="toggleModel('water')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-200 hover:bg-cyan-300 text-cyan-900 transition-colors flex items-center gap-1">
+                        <i id="iconWater" class="fa-solid fa-play text-[10px]"></i> <span id="textWater">Pumpe an</span>
+                    </button>
+                </div>
+                <div class="relative bg-slate-950 flex-grow min-h-[250px] flex items-center justify-center p-2">
+                    <canvas id="canvasWater" width="360" height="240" class="w-full h-auto rounded-lg"></canvas>
+                    <div id="badgeWaterWheel" class="absolute bottom-3 right-3 bg-cyan-500 text-white text-[10px] font-bold px-2 py-1 rounded-md opacity-0 transition-opacity flex items-center gap-1 shadow-md">
+                        <i class="fa-solid fa-arrows-spin"></i> Turbine dreht sich!
+                    </div>
+                </div>
+                <div class="p-3 bg-cyan-50/50 border-t border-cyan-200/60 text-xs text-slate-600 space-y-1">
+                    <p><strong>Pumpe:</strong> Schöpflöffel hebt Wasser nach oben.</p>
+                    <p><strong>Wirkung:</strong> Fließendes Wasser treibt die Turbine / das Wasserrad an.</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Drag and Drop Worksheet Section -->
+        <section id="worksheet" class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200/90 space-y-6">
+            
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-list text-blue-600"></i>
+                        Arbeitsblatt: Zuordnung der Modellelemente
+                    </h2>
+                    <p class="text-sm text-slate-600 mt-1">
+                        Ordne die passenden Begriffe aus dem Bausteine-Vorrat den entsprechenden Zeilen zu. Achtung: Es gibt Ablenker!
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="checkAnswers()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-check-circle"></i>
+                        Antworten prüfen
+                    </button>
+                    <button onclick="resetWorksheet()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-all text-sm">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        Zurücksetzen
+                    </button>
+                    <button onclick="showSolution()" class="px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-xl border border-amber-200 transition-all text-sm">
+                        <i class="fa-regular fa-lightbulb"></i>
+                        Lösung anzeigen
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table UI matching user exact graphic structure -->
+            <div class="overflow-x-auto rounded-2xl border border-slate-300 shadow-sm">
+                <table class="w-full text-left border-collapse min-w-[650px]">
+                    <thead>
+                        <tr class="bg-slate-800 text-white text-center text-sm font-bold divide-x divide-slate-700">
+                            <th class="p-3.5 w-1/3 bg-slate-800">Fahrradkettenmodell</th>
+                            <th class="p-3.5 w-1/3 bg-amber-600 text-white">Elektrischer Stromkreis</th>
+                            <th class="p-3.5 w-1/3 bg-cyan-700">Wasserstromkreis</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 text-sm font-medium bg-white">
+                        
+                        <!-- Row 1: Quelle -->
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Antrieb durch Drehkraft" data-col="bike"></div>
+                            </td>
+                            <td class="p-3 text-center bg-amber-50/50 font-bold text-slate-900 border-x border-slate-200">
+                                Elektrische Quelle
+                            </td>
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Pumpe" data-col="water"></div>
+                            </td>
+                        </tr>
+
+                        <!-- Row 2: Kabel -->
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Fahrradkette" data-col="bike"></div>
+                            </td>
+                            <td class="p-3 text-center bg-amber-50/50 font-bold text-slate-900 border-x border-slate-200">
+                                Kabel
+                            </td>
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Rohre" data-col="water"></div>
+                            </td>
+                        </tr>
+
+                        <!-- Row 3: Elektronen -->
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Kettenglieder" data-col="bike"></div>
+                            </td>
+                            <td class="p-3 text-center bg-amber-50/50 font-bold text-slate-900 border-x border-slate-200">
+                                Elektronen
+                            </td>
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Wasser(-teilchen)" data-col="water"></div>
+                            </td>
+                        </tr>
+
+                        <!-- Row 4: Strom -->
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Kettengliederstrom" data-col="bike"></div>
+                            </td>
+                            <td class="p-3 text-center bg-amber-50/50 font-bold text-slate-900 border-x border-slate-200">
+                                Elektrische Strom
+                            </td>
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Wasserteilchenstrom" data-col="water"></div>
+                            </td>
+                        </tr>
+
+                        <!-- Row 5: Glühlampe -->
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Bremsklotz" data-col="bike"></div>
+                            </td>
+                            <td class="p-3 text-center bg-amber-50/50 font-bold text-slate-900 border-x border-slate-200">
+                                Glühlampe
+                            </td>
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Turbine" data-col="water"></div>
+                            </td>
+                        </tr>
+
+                        <!-- Row 6: Licht -->
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Abgegebene Wärme am Klotz" data-col="bike"></div>
+                            </td>
+                            <td class="p-3 text-center bg-amber-50/50 font-bold text-slate-900 border-x border-slate-200">
+                                Licht
+                            </td>
+                            <td class="p-2.5">
+                                <div class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer" data-correct="Drehbewegung der Turbine" data-col="water"></div>
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Draggable Item Pool with Distractors -->
+            <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i class="fa-solid fa-hand-pointer text-blue-500"></i> Bausteine-Vorrat
+                    </span>
+                    <span id="scoreBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">
+                        0 / 12 richtig zugeordnet
+                    </span>
+                </div>
+
+                <div id="itemPool" class="flex flex-wrap gap-2 min-h-[80px] p-2.5 bg-white rounded-xl border border-slate-200">
+                    <!-- Dynamic draggable items -->
+                </div>
+            </div>
+
+            <!-- Feedback Toast / Result Banner -->
+            <div id="feedbackBanner" class="hidden rounded-xl p-4 text-sm font-medium transition-all flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i id="feedbackIcon" class="text-2xl"></i>
+                    <div>
+                        <h4 id="feedbackTitle" class="font-bold text-base"></h4>
+                        <p id="feedbackText" class="text-xs opacity-90"></p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Physics Concept Explanation Card (Bavarian Gymnasium standard 8th grade) -->
+        <section class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg space-y-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 bg-indigo-500/30 rounded-xl border border-indigo-400/30 text-amber-300">
+                    <i class="fa-solid fa-brain text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold">Wichtige Erkenntnisse zu den Modellen</h3>
+                    <p class="text-xs text-indigo-200">Vergleich und physikalische Grenzen der Modellvorstellungen</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-indigo-100 pt-2">
+                <div class="bg-white/5 p-4 rounded-2xl border border-white/10 space-y-2">
+                    <h4 class="font-bold text-amber-300 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-400"></i> Was die Modelle GUT veranschaulichen
+                    </h4>
+                    <ul class="list-disc list-inside space-y-1 text-xs text-slate-300">
+                        <li><strong>Kein Verbrauch von Teilchen:</strong> Kettenglieder, Wasserteilchen und Elektronen gehen im Kreis nie verloren. Sie transportieren Energie.</li>
+                        <li><strong>Geschlossener Kreis nötig:</strong> Wird die Kette aufgetrennt, das Ventil geschlossen oder der Schalter geöffnet, steht der Fluss überall augenblicklich still.</li>
+                        <li><strong>Energiewandlung:</strong> Am Verbraucher wird Bewegungsenergie in Wärme (Bremsklotz), Licht/Wärme (Lampe) oder Mechanik (Turbine) umgewandelt.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white/5 p-4 rounded-2xl border border-white/10 space-y-2">
+                    <h4 class="font-bold text-amber-300 flex items-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Grenzen der Modellvorstellungen
+                    </h4>
+                    <ul class="list-disc list-inside space-y-1.5 text-xs text-slate-300">
+                        <li><strong>Fahrradkette vs. Draht:</strong> Die Fahrradkette ist ein starrer Ring aus sichtbaren Metallgliedern. Im Draht befinden sich winzige Elektronen, die sich ungeordnet im Metall bewegen und erst durch die Spannung gemeinsam ausgerichtet fließen.</li>
+                        <li><strong>Wasser vs. Strom (Kein Auslaufen):</strong> Wasser braucht Rohre und läuft bei einem Leck durch die Schwerkraft als Pfütze aus. Elektrischer Strom tritt bei Kabelbruch nicht aus, sondern stoppt augenblicklich im Draht.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 text-xs py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+            <p>Physik 8. Klasse Gymnasium Bayern • LehrplanPLUS – Modellaspekte des elektrischen Stromkreises</p>
+            <p class="text-slate-500">Interaktive Simulation und Selbstüberprüfungsaufgabe.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Simulation & Interaction Code -->
+    <script>
+        // State variables
+        let isBikeOn = false;
+        let isElectricOn = false;
+        let isWaterOn = false;
+        let speedMultiplier = 1;
+
+        // Solution and Distractor Dataset according to Musterlösung (grafik_2.png)
+        const itemDatabase = [
+            // Correct Items (12)
+            { text: 'Antrieb durch Drehkraft', target: 'bike', isCorrect: true },
+            { text: 'Fahrradkette', target: 'bike', isCorrect: true },
+            { text: 'Kettenglieder', target: 'bike', isCorrect: true },
+            { text: 'Kettengliederstrom', target: 'bike', isCorrect: true },
+            { text: 'Bremsklotz', target: 'bike', isCorrect: true },
+            { text: 'Abgegebene Wärme am Klotz', target: 'bike', isCorrect: true },
+            
+            { text: 'Pumpe', target: 'water', isCorrect: true },
+            { text: 'Rohre', target: 'water', isCorrect: true },
+            { text: 'Wasser(-teilchen)', target: 'water', isCorrect: true },
+            { text: 'Wasserteilchenstrom', target: 'water', isCorrect: true },
+            { text: 'Turbine', target: 'water', isCorrect: true },
+            { text: 'Drehbewegung der Turbine', target: 'water', isCorrect: true },
+
+            // Distractors (Ablenker - 6)
+            { text: 'Wasserventil', target: 'none', isCorrect: false },
+            { text: 'Schalter', target: 'none', isCorrect: false },
+            { text: 'Wasserdruck', target: 'none', isCorrect: false },
+            { text: 'Spannung', target: 'none', isCorrect: false },
+            { text: 'Tretkraft', target: 'none', isCorrect: false },
+            { text: 'Elektrischer Widerstand', target: 'none', isCorrect: false }
+        ];
+
+        let draggedItem = null;
+
+        // Global master switch control
+        function toggleAllPower() {
+            const anyOn = isBikeOn || isElectricOn || isWaterOn;
+            const newState = !anyOn;
+
+            setModelState('bike', newState);
+            setModelState('electric', newState);
+            setModelState('water', newState);
+
+            updateGlobalBtnUI();
+        }
+
+        // Individual model controls
+        function toggleModel(modelKey) {
+            if (modelKey === 'bike') setModelState('bike', !isBikeOn);
+            if (modelKey === 'electric') setModelState('electric', !isElectricOn);
+            if (modelKey === 'water') setModelState('water', !isWaterOn);
+
+            updateGlobalBtnUI();
+        }
+
+        function setModelState(modelKey, state) {
+            if (modelKey === 'bike') {
+                isBikeOn = state;
+                const btn = document.getElementById('btnToggleBike');
+                const icon = document.getElementById('iconBike');
+                const text = document.getElementById('textBike');
+                const badge = document.getElementById('badgeBikeHeat');
+                
+                if (isBikeOn) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white transition-colors flex items-center gap-1';
+                    icon.className = 'fa-solid fa-pause text-[10px]';
+                    text.textContent = 'Stopp';
+                    badge.style.opacity = '1';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition-colors flex items-center gap-1';
+                    icon.className = 'fa-solid fa-play text-[10px]';
+                    text.textContent = 'Start';
+                    badge.style.opacity = '0';
+                }
+            }
+
+            if (modelKey === 'electric') {
+                isElectricOn = state;
+                const btn = document.getElementById('btnToggleElectric');
+                const icon = document.getElementById('iconElectric');
+                const text = document.getElementById('textElectric');
+                const badge = document.getElementById('badgeElectricLight');
+
+                if (isElectricOn) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white transition-colors flex items-center gap-1';
+                    icon.className = 'fa-solid fa-pause text-[10px]';
+                    text.textContent = 'Schalter öffnen';
+                    badge.style.opacity = '1';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-200 hover:bg-amber-300 text-amber-900 transition-colors flex items-center gap-1';
+                    icon.className = 'fa-solid fa-play text-[10px]';
+                    text.textContent = 'Schalter schließen';
+                    badge.style.opacity = '0';
+                }
+            }
+
+            if (modelKey === 'water') {
+                isWaterOn = state;
+                const btn = document.getElementById('btnToggleWater');
+                const icon = document.getElementById('iconWater');
+                const text = document.getElementById('textWater');
+                const badge = document.getElementById('badgeWaterWheel');
+
+                if (isWaterOn) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white transition-colors flex items-center gap-1';
+                    icon.className = 'fa-solid fa-pause text-[10px]';
+                    text.textContent = 'Pumpe aus';
+                    badge.style.opacity = '1';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-200 hover:bg-cyan-300 text-cyan-900 transition-colors flex items-center gap-1';
+                    icon.className = 'fa-solid fa-play text-[10px]';
+                    text.textContent = 'Pumpe an';
+                    badge.style.opacity = '0';
+                }
+            }
+        }
+
+        function updateGlobalBtnUI() {
+            const btn = document.getElementById('globalPowerBtn');
+            const icon = document.getElementById('globalPowerIcon');
+            const text = document.getElementById('globalPowerText');
+            const allOn = isBikeOn && isElectricOn && isWaterOn;
+
+            if (allOn) {
+                btn.className = 'flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-md bg-rose-500 hover:bg-rose-600 text-white';
+                icon.className = 'fa-solid fa-pause';
+                text.textContent = 'Alle stoppen';
+            } else {
+                btn.className = 'flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-md bg-emerald-500 hover:bg-emerald-600 text-white';
+                icon.className = 'fa-solid fa-play';
+                text.textContent = 'Alle starten';
+            }
+        }
+
+        function updateSpeed(val) {
+            speedMultiplier = parseFloat(val);
+            
+            // Dynamic Voltage display based on speed factor
+            const voltageVal = (speedMultiplier * 4.5).toFixed(1).replace('.', ',');
+            const displayEl = document.getElementById('voltageDisplay');
+            if (displayEl) displayEl.textContent = `${voltageVal} V`;
+
+            const speedTextEl = document.getElementById('speedValueText');
+            if (speedTextEl) speedTextEl.textContent = `${speedMultiplier.toFixed(1)}x`;
+        }
+
+        // ==========================================
+        // 1. FAHRRADKETTENMODELL SIMULATION
+        // ==========================================
+        const bikeCanvas = document.getElementById('canvasBike');
+        const bikeCtx = bikeCanvas.getContext('2d');
+        let bikeAngle = 0;
+        let chainOffset = 0;
+
+        const g1 = { x: 80, y: 120, r: 42 };  // Large chainring (left)
+        const g2 = { x: 280, y: 120, r: 20 };  // Small sprocket (right)
+        
+        const distG = g2.x - g1.x; // 200
+        const sinTheta = (g1.r - g2.r) / distG; 
+        const theta = Math.asin(sinTheta);
+        const cosTheta = Math.cos(theta);
+
+        const L_top = distG * cosTheta;
+        const L_bot = L_top;
+        const A_right = g2.r * (Math.PI + 2 * theta);
+        const A_left = g1.r * (Math.PI - 2 * theta);
+        const L_total = L_top + A_right + L_bot + A_left;
+
+        function getChainPoint(d) {
+            d = ((d % L_total) + L_total) % L_total;
+
+            if (d < L_top) {
+                let t = d / L_top;
+                let x1 = g1.x - g1.r * sinTheta;
+                let y1 = g1.y - g1.r * cosTheta;
+                let x2 = g2.x - g2.r * sinTheta;
+                let y2 = g2.y - g2.r * cosTheta;
+                return { x: x1 + t * (x2 - x1), y: y1 + t * (y2 - y1) };
+            }
+            d -= L_top;
+
+            if (d < A_right) {
+                let phi = (-Math.PI / 2 - theta) + (d / A_right) * (Math.PI + 2 * theta);
+                return { x: g2.x + g2.r * Math.cos(phi), y: g2.y + g2.r * Math.sin(phi) };
+            }
+            d -= A_right;
+
+            if (d < L_bot) {
+                let t = d / L_bot;
+                let x1 = g2.x - g2.r * sinTheta;
+                let y1 = g2.y + g2.r * cosTheta;
+                let x2 = g1.x - g1.r * sinTheta;
+                let y2 = g1.y + g1.r * cosTheta;
+                return { x: x1 + t * (x2 - x1), y: y1 + t * (y2 - y1) };
+            }
+            d -= L_bot;
+
+            let phi = (Math.PI / 2 + theta) + (d / A_left) * (Math.PI - 2 * theta);
+            return { x: g1.x + g1.r * Math.cos(phi), y: g1.y + g1.r * Math.sin(phi) };
+        }
+
+        function drawBikeModel() {
+            bikeCtx.clearRect(0, 0, bikeCanvas.width, bikeCanvas.height);
+
+            if (isBikeOn) {
+                bikeAngle += 0.03 * speedMultiplier;
+                chainOffset = (chainOffset + 1.8 * speedMultiplier) % L_total;
+            }
+
+            // Outer Chain track base
+            bikeCtx.beginPath();
+            const steps = 100;
+            for (let i = 0; i <= steps; i++) {
+                let pt = getChainPoint((i / steps) * L_total);
+                if (i === 0) bikeCtx.moveTo(pt.x, pt.y);
+                else bikeCtx.lineTo(pt.x, pt.y);
+            }
+            bikeCtx.closePath();
+            bikeCtx.strokeStyle = '#475569';
+            bikeCtx.lineWidth = 6;
+            bikeCtx.stroke();
+
+            bikeCtx.strokeStyle = '#0f172a';
+            bikeCtx.lineWidth = 2;
+            bikeCtx.stroke();
+
+            // Large Chainring (Antrieb)
+            bikeCtx.save();
+            bikeCtx.translate(g1.x, g1.y);
+            bikeCtx.rotate(bikeAngle);
+            bikeCtx.fillStyle = '#64748b';
+            bikeCtx.beginPath();
+            bikeCtx.arc(0, 0, g1.r, 0, Math.PI * 2);
+            bikeCtx.fill();
+            bikeCtx.strokeStyle = '#94a3b8';
+            bikeCtx.lineWidth = 3;
+            bikeCtx.stroke();
+
+            // Crank Arm & Pedals
+            bikeCtx.beginPath();
+            bikeCtx.moveTo(0, 0);
+            bikeCtx.lineTo(0, -g1.r - 24);
+            bikeCtx.strokeStyle = '#e2e8f0';
+            bikeCtx.lineWidth = 6;
+            bikeCtx.stroke();
+
+            bikeCtx.fillStyle = '#ef4444';
+            bikeCtx.fillRect(-10, -g1.r - 30, 20, 8);
+            bikeCtx.restore();
+
+            // Small Sprocket
+            bikeCtx.save();
+            bikeCtx.translate(g2.x, g2.y);
+            bikeCtx.rotate(bikeAngle * (g1.r / g2.r));
+            bikeCtx.fillStyle = '#64748b';
+            bikeCtx.beginPath();
+            bikeCtx.arc(0, 0, g2.r, 0, Math.PI * 2);
+            bikeCtx.fill();
+            bikeCtx.strokeStyle = '#cbd5e1';
+            bikeCtx.lineWidth = 2;
+            bikeCtx.stroke();
+            bikeCtx.restore();
+
+            // Brake Shoe
+            const brakeX = g2.x - 18;
+            const brakeY = g2.y + g2.r + 4;
+            bikeCtx.fillStyle = isBikeOn ? '#ea580c' : '#475569';
+            bikeCtx.fillRect(brakeX, brakeY, 36, 12);
+            bikeCtx.strokeStyle = '#f87171';
+            bikeCtx.strokeRect(brakeX, brakeY, 36, 12);
+
+            if (isBikeOn) {
+                bikeCtx.fillStyle = '#facc15';
+                for (let s = 0; s < 4; s++) {
+                    bikeCtx.beginPath();
+                    bikeCtx.arc(brakeX + Math.random() * 36, brakeY + 12 + Math.random() * 6, 1.5, 0, Math.PI * 2);
+                    bikeCtx.fill();
+                }
+            }
+
+            // Draw chain links moving seamlessly
+            const numLinks = 40;
+            for (let i = 0; i < numLinks; i++) {
+                let dist = ((i / numLinks) * L_total + chainOffset) % L_total;
+                let pt = getChainPoint(dist);
+
+                bikeCtx.beginPath();
+                bikeCtx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+                bikeCtx.fillStyle = isBikeOn ? '#38bdf8' : '#cbd5e1';
+                bikeCtx.fill();
+                bikeCtx.strokeStyle = '#0284c7';
+                bikeCtx.lineWidth = 1;
+                bikeCtx.stroke();
+            }
+
+            // Labels
+            bikeCtx.fillStyle = '#cbd5e1';
+            bikeCtx.font = '11px Inter';
+            bikeCtx.textAlign = 'center';
+            bikeCtx.fillText('Antrieb', g1.x, g1.y + g1.r + 25);
+            bikeCtx.fillText('Kettengliederstrom', (g1.x + g2.x) / 2, g1.y - g1.r - 8);
+            bikeCtx.fillText('Bremsklotz', g2.x, brakeY + 24);
+        }
+
+
+        // ==========================================
+        // 2. ELEKTRISCHER STROMKREIS SIMULATION
+        // ==========================================
+        const elecCanvas = document.getElementById('canvasElectric');
+        const elecCtx = elecCanvas.getContext('2d');
+        let electronPos = 0;
+
+        // Battery setup with Minuspol at top and Pluspol at bottom
+        const bat = { x: 40, y: 75, w: 48, h: 90 };
+        const minusPole = { x: bat.x + bat.w / 2, y: bat.y };          // Minuspol (-) oben
+        const plusPole = { x: bat.x + bat.w / 2, y: bat.y + bat.h };  // Pluspol (+) unten
+        const wireTop = 45;
+        const wireBottom = 195;
+        const wireRight = 300;
+        const bulbY = 135;
+
+        // External Circuit Waypoints for Electrons (Only outside the battery, from Minuspole to Pluspole)
+        const waypoints = [
+            { x: minusPole.x, y: minusPole.y },
+            { x: minusPole.x, y: wireTop },
+            { x: wireRight, y: wireTop },
+            { x: wireRight, y: bulbY - 20 },
+            { x: wireRight, y: bulbY + 20 },
+            { x: wireRight, y: wireBottom },
+            { x: plusPole.x, y: wireBottom },
+            { x: plusPole.x, y: plusPole.y }
+        ];
+
+        // Precalculate segment distances
+        let waySegments = [];
+        let elecTotalLen = 0;
+        for (let i = 0; i < waypoints.length - 1; i++) {
+            let p1 = waypoints[i];
+            let p2 = waypoints[i + 1];
+            let len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            waySegments.push(len);
+            elecTotalLen += len;
+        }
+
+        function getElectronCircuitPoint(d) {
+            d = ((d % elecTotalLen) + elecTotalLen) % elecTotalLen;
+            for (let i = 0; i < waySegments.length; i++) {
+                if (d <= waySegments[i]) {
+                    let t = d / waySegments[i];
+                    let p1 = waypoints[i];
+                    let p2 = waypoints[i + 1];
+                    return {
+                        x: p1.x + t * (p2.x - p1.x),
+                        y: p1.y + t * (p2.y - p1.y)
+                    };
+                }
+                d -= waySegments[i];
+            }
+            return waypoints[0];
+        }
+
+        function drawElectricModel() {
+            elecCtx.clearRect(0, 0, elecCanvas.width, elecCanvas.height);
+
+            // Battery Body (No internal wire or electrons drawn inside)
+            elecCtx.fillStyle = '#1e293b';
+            elecCtx.fillRect(bat.x, bat.y, bat.w, bat.h);
+            elecCtx.strokeStyle = '#f59e0b';
+            elecCtx.lineWidth = 2;
+            elecCtx.strokeRect(bat.x, bat.y, bat.w, bat.h);
+
+            // Brass Contacts (Top = Minus, Bottom = Plus)
+            elecCtx.fillStyle = '#f59e0b';
+            elecCtx.fillRect(minusPole.x - 6, minusPole.y - 6, 12, 6); // Oben (Minus)
+            elecCtx.fillRect(plusPole.x - 6, plusPole.y, 12, 6);       // Unten (Plus)
+
+            // Clear Pole Labels
+            elecCtx.fillStyle = '#38bdf8';
+            elecCtx.font = 'bold 13px Inter';
+            elecCtx.textAlign = 'center';
+            elecCtx.fillText('– Minuspol', minusPole.x, minusPole.y - 10);
+
+            elecCtx.fillStyle = '#ef4444';
+            elecCtx.font = 'bold 13px Inter';
+            elecCtx.fillText('+ Pluspol', plusPole.x, plusPole.y + 18);
+
+            // Dynamic Voltage label on battery body
+            const voltageStr = (speedMultiplier * 4.5).toFixed(1).replace('.', ',');
+            elecCtx.fillStyle = '#fbbf24';
+            elecCtx.font = 'bold 12px Inter';
+            elecCtx.fillText(`${voltageStr} V`, bat.x + bat.w / 2, bat.y + bat.h / 2 + 4);
+
+            // External Wires
+            elecCtx.strokeStyle = '#dc2626';
+            elecCtx.lineWidth = 4;
+            elecCtx.lineCap = 'round';
+            elecCtx.lineJoin = 'round';
+
+            // Top wire (from minus pole to bulb)
+            elecCtx.beginPath();
+            elecCtx.moveTo(minusPole.x, minusPole.y);
+            elecCtx.lineTo(minusPole.x, wireTop);
+            elecCtx.lineTo(wireRight, wireTop);
+            elecCtx.lineTo(wireRight, bulbY - 20);
+            elecCtx.stroke();
+
+            // Bottom wire (from bulb back to plus pole at bottom of battery)
+            elecCtx.beginPath();
+            elecCtx.moveTo(wireRight, bulbY + 20);
+            elecCtx.lineTo(wireRight, wireBottom);
+            elecCtx.lineTo(plusPole.x, wireBottom);
+            elecCtx.lineTo(plusPole.x, plusPole.y);
+            elecCtx.stroke();
+
+            // Knife Switch (Top wire)
+            const switchX = 180;
+            elecCtx.fillStyle = '#334155';
+            elecCtx.fillRect(switchX - 25, wireTop - 10, 50, 20);
+            
+            elecCtx.fillStyle = '#f59e0b';
+            elecCtx.beginPath();
+            elecCtx.arc(switchX - 15, wireTop, 4, 0, Math.PI * 2);
+            elecCtx.arc(switchX + 15, wireTop, 4, 0, Math.PI * 2);
+            elecCtx.fill();
+
+            elecCtx.strokeStyle = '#e2e8f0';
+            elecCtx.lineWidth = 3;
+            elecCtx.beginPath();
+            elecCtx.moveTo(switchX - 15, wireTop);
+            if (isElectricOn) {
+                elecCtx.lineTo(switchX + 15, wireTop);
+            } else {
+                elecCtx.lineTo(switchX + 8, wireTop - 18);
+            }
+            elecCtx.stroke();
+
+            // Light Bulb
+            elecCtx.fillStyle = '#64748b';
+            elecCtx.fillRect(wireRight - 12, bulbY + 8, 24, 14);
+
+            elecCtx.fillStyle = isElectricOn ? 'rgba(254, 240, 138, 0.95)' : 'rgba(255, 255, 255, 0.15)';
+            elecCtx.beginPath();
+            elecCtx.arc(wireRight, bulbY - 4, 18, 0, Math.PI * 2);
+            elecCtx.fill();
+            elecCtx.strokeStyle = '#f59e0b';
+            elecCtx.lineWidth = 1.5;
+            elecCtx.stroke();
+
+            // Filament
+            elecCtx.beginPath();
+            elecCtx.moveTo(wireRight - 6, bulbY + 6);
+            elecCtx.lineTo(wireRight - 2, bulbY - 8);
+            elecCtx.lineTo(wireRight + 2, bulbY - 8);
+            elecCtx.lineTo(wireRight + 6, bulbY + 6);
+            elecCtx.strokeStyle = isElectricOn ? '#ef4444' : '#94a3b8';
+            elecCtx.lineWidth = 2;
+            elecCtx.stroke();
+
+            if (isElectricOn) {
+                elecCtx.strokeStyle = '#facc15';
+                elecCtx.lineWidth = 2;
+                for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+                    elecCtx.beginPath();
+                    elecCtx.moveTo(wireRight + Math.cos(a) * 22, (bulbY - 4) + Math.sin(a) * 22);
+                    elecCtx.lineTo(wireRight + Math.cos(a) * 32, (bulbY - 4) + Math.sin(a) * 32);
+                    elecCtx.stroke();
+                }
+            }
+
+            // Electron Movement (Only in external circuit from - to +)
+            if (isElectricOn) {
+                electronPos = (electronPos + 1.5 * speedMultiplier) % elecTotalLen;
+            }
+
+            const numElectrons = 24;
+            for (let i = 0; i < numElectrons; i++) {
+                let d = ((i / numElectrons) * elecTotalLen + electronPos) % elecTotalLen;
+                let pt = getElectronCircuitPoint(d);
+
+                elecCtx.beginPath();
+                elecCtx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+                elecCtx.fillStyle = '#38bdf8';
+                elecCtx.fill();
+                elecCtx.strokeStyle = '#0284c7';
+                elecCtx.lineWidth = 1;
+                elecCtx.stroke();
+            }
+
+            // Labels
+            elecCtx.fillStyle = '#cbd5e1';
+            elecCtx.font = '11px Inter';
+            elecCtx.textAlign = 'center';
+            elecCtx.fillText('Elektrische Quelle', bat.x + bat.w / 2, bat.y + bat.h + 34);
+            elecCtx.fillText('Kabel (Elektronenfluss)', (minusPole.x + wireRight) / 2, wireTop - 12);
+            elecCtx.fillText('Glühlampe', wireRight, bulbY + 36);
+        }
+
+        // ==========================================
+        // 3. WASSERSTROMKREIS SIMULATION
+        // ==========================================
+        const waterCanvas = document.getElementById('canvasWater');
+        const waterCtx = waterCanvas.getContext('2d');
+        let waterAnimStep = 0;
+
+        const pipeLeft = 70;
+        const pipeRight = 290;
+        const pipeTop = 75;
+        const pipeBottom = 195;
+
+        function drawWaterModel() {
+            waterCtx.clearRect(0, 0, waterCanvas.width, waterCanvas.height);
+
+            if (isWaterOn) {
+                waterAnimStep += 0.04 * speedMultiplier;
+            }
+
+            // Pipe Outer Frame
+            waterCtx.strokeStyle = '#0284c7';
+            waterCtx.lineWidth = 18;
+            waterCtx.lineCap = 'square';
+            waterCtx.lineJoin = 'miter';
+
+            waterCtx.beginPath();
+            waterCtx.moveTo(pipeLeft + 25, 45); 
+            waterCtx.lineTo(pipeLeft + 25, pipeTop);
+            waterCtx.lineTo(pipeRight, pipeTop);
+            waterCtx.lineTo(pipeRight, pipeBottom);
+            waterCtx.lineTo(pipeLeft, pipeBottom);
+            waterCtx.lineTo(pipeLeft, 140); 
+            waterCtx.stroke();
+
+            // Water Fill Inner Track
+            waterCtx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+            waterCtx.lineWidth = 12;
+            waterCtx.stroke();
+
+            // Lower Water Reservoir
+            waterCtx.fillStyle = '#334155';
+            waterCtx.fillRect(pipeLeft - 14, 135, 28, 45);
+            waterCtx.fillStyle = '#0284c7';
+            waterCtx.fillRect(pipeLeft - 10, 140, 20, 35);
+
+            // Upper Funnel Receiver
+            waterCtx.fillStyle = '#334155';
+            waterCtx.beginPath();
+            waterCtx.moveTo(pipeLeft + 10, 30);
+            waterCtx.lineTo(pipeLeft + 40, 30);
+            waterCtx.lineTo(pipeLeft + 30, 50);
+            waterCtx.lineTo(pipeLeft + 20, 50);
+            waterCtx.closePath();
+            waterCtx.fill();
+
+            // Ladle Pump Mechanism (Schöpflöffel)
+            const ladleCycle = (Math.sin(waterAnimStep) + 1) / 2; 
+            const ladleY = 150 - ladleCycle * 105; 
+            const ladleAngle = (1 - ladleCycle) * 0.4; 
+
+            waterCtx.save();
+            waterCtx.translate(pipeLeft + 8, ladleY);
+            waterCtx.rotate(ladleAngle);
+
+            waterCtx.strokeStyle = '#cbd5e1';
+            waterCtx.lineWidth = 3;
+            waterCtx.beginPath();
+            waterCtx.moveTo(-18, -25);
+            waterCtx.lineTo(0, 0);
+            waterCtx.stroke();
+
+            waterCtx.fillStyle = '#0284c7';
+            waterCtx.strokeStyle = '#e2e8f0';
+            waterCtx.lineWidth = 2;
+            waterCtx.beginPath();
+            waterCtx.arc(0, 0, 7, 0, Math.PI);
+            waterCtx.closePath();
+            waterCtx.fill();
+            waterCtx.stroke();
+            waterCtx.restore();
+
+            if (isWaterOn && ladleCycle > 0.85) {
+                waterCtx.fillStyle = '#38bdf8';
+                waterCtx.fillRect(pipeLeft + 18, 40, 6, 15);
+            }
+
+            // Shutoff Valve
+            const valveX = 180;
+            waterCtx.fillStyle = '#0f172a';
+            waterCtx.fillRect(valveX - 12, pipeTop - 15, 24, 30);
+            
+            waterCtx.fillStyle = isWaterOn ? '#22c55e' : '#ef4444';
+            waterCtx.beginPath();
+            waterCtx.arc(valveX, pipeTop - 15, 9, 0, Math.PI * 2);
+            waterCtx.fill();
+            waterCtx.strokeStyle = '#ffffff';
+            waterCtx.lineWidth = 2;
+            waterCtx.stroke();
+
+            // Turbine / Water Wheel
+            const wheelX = pipeRight;
+            const wheelY = 135;
+
+            waterCtx.fillStyle = '#1e293b';
+            waterCtx.beginPath();
+            waterCtx.arc(wheelX, wheelY, 22, 0, Math.PI * 2);
+            waterCtx.fill();
+            waterCtx.strokeStyle = '#38bdf8';
+            waterCtx.lineWidth = 2;
+            waterCtx.stroke();
+
+            waterCtx.save();
+            waterCtx.translate(wheelX, wheelY);
+            waterCtx.rotate(isWaterOn ? waterAnimStep * 2 : 0);
+
+            waterCtx.fillStyle = '#cbd5e1';
+            waterCtx.beginPath();
+            waterCtx.arc(0, 0, 6, 0, Math.PI * 2);
+            waterCtx.fill();
+
+            waterCtx.strokeStyle = '#f59e0b';
+            waterCtx.lineWidth = 3;
+            for (let b = 0; b < 6; b++) {
+                waterCtx.rotate(Math.PI / 3);
+                waterCtx.beginPath();
+                waterCtx.moveTo(0, 0);
+                waterCtx.lineTo(16, 0);
+                waterCtx.stroke();
+            }
+            waterCtx.restore();
+
+            // Flow Particles
+            if (isWaterOn) {
+                waterCtx.fillStyle = '#ffffff';
+                const totalWaterLen = (pipeRight - (pipeLeft + 25)) + (pipeBottom - pipeTop) + (pipeRight - pipeLeft) + (pipeBottom - 140);
+                for (let p = 0; p < 22; p++) {
+                    let d = ((p / 22) * totalWaterLen + waterAnimStep * 25) % totalWaterLen;
+                    let pt = getWaterPipePoint(d, pipeLeft, pipeRight, pipeTop, pipeBottom);
+                    waterCtx.beginPath();
+                    waterCtx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
+                    waterCtx.fill();
+                }
+            }
+
+            // Labels
+            waterCtx.fillStyle = '#cbd5e1';
+            waterCtx.font = '11px Inter';
+            waterCtx.textAlign = 'center';
+            waterCtx.fillText('Pumpe (Schöpflöffel)', pipeLeft + 10, 195);
+            waterCtx.fillText('Rohre', valveX, pipeTop - 24);
+            waterCtx.fillText('Turbine', wheelX, wheelY + 36);
+        }
+
+        function getWaterPipePoint(d, left, right, top, bottom) {
+            const wTop = right - (left + 25);
+            const hRight = bottom - top;
+            const wBot = right - left;
+
+            if (d < wTop) return { x: (left + 25) + d, y: top };
+            d -= wTop;
+
+            if (d < hRight) return { x: right, y: top + d };
+            d -= hRight;
+
+            if (d < wBot) return { x: right - d, y: bottom };
+            d -= wBot;
+
+            return { x: left, y: bottom - d };
+        }
+
+        // Animation Master Loop
+        function animateAll() {
+            drawBikeModel();
+            drawElectricModel();
+            drawWaterModel();
+            requestAnimationFrame(animateAll);
+        }
+
+
+        // ==========================================
+        // 4. WORKSHEET DRAG & DROP LOGIC
+        // ==========================================
+        // 4. WORKSHEET DRAG & DROP LOGIC (UNIVERSAL TOUCH & MOUSE)
+        // ==========================================
+        let activeDraggedCard = null;
+        let dragProxyEl = null;
+        let selectedCard = null;
+        let startPointerPos = { x: 0, y: 0 };
+        let isPointerDragging = false;
+
+        function initWorksheet() {
+            const pool = document.getElementById('itemPool');
+            pool.innerHTML = '';
+            clearSelection();
+
+            // Shuffle cards including distractors
+            const shuffled = [...itemDatabase].sort(() => Math.random() - 0.5);
+
+            shuffled.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.id = 'card-' + index;
+                card.dataset.text = item.text;
+                card.dataset.target = item.target;
+                card.dataset.isCorrect = item.isCorrect;
+                card.className = 'drag-item bg-slate-100 hover:bg-blue-50 text-slate-800 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-300 shadow-sm transition-all flex items-center justify-center select-none cursor-grab active:cursor-grabbing';
+                
+                card.innerHTML = `<span>${item.text}</span>`;
+
+                // Attach universal Pointer Event (Works on Touch, iPad, Surface Pen, Mouse)
+                card.addEventListener('pointerdown', handleCardPointerDown);
+
+                pool.appendChild(card);
+            });
+
+            const zones = document.querySelectorAll('.drop-zone');
+            zones.forEach(zone => {
+                zone.innerHTML = '<span class="text-xs text-slate-400 italic pointer-events-none">Hierhin ziehen / tippen</span>';
+                zone.className = 'drop-zone border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer';
+                zone.addEventListener('click', handleDropZoneClick);
+            });
+
+            // Return to pool when clicking empty pool area
+            pool.addEventListener('click', (e) => {
+                if (selectedCard && (e.target === pool || e.target.id === 'itemPool')) {
+                    returnCardToPool(selectedCard);
+                    clearSelection();
+                    updateScoreBadge();
+                }
+            });
+
+            updateScoreBadge();
+            hideFeedback();
+        }
+
+        // Global pointermove & pointerup listeners for fluid tablet drag
+        window.addEventListener('pointermove', handleGlobalPointerMove, { passive: false });
+        window.addEventListener('pointerup', handleGlobalPointerUp);
+        window.addEventListener('pointercancel', handleGlobalPointerUp);
+
+        function handleCardPointerDown(e) {
+            if (e.button !== undefined && e.button !== 0) return; // Only primary touch/click
+
+            activeDraggedCard = e.currentTarget;
+            startPointerPos = { x: e.clientX, y: e.clientY };
+            isPointerDragging = false;
+        }
+
+        function handleGlobalPointerMove(e) {
+            if (!activeDraggedCard) return;
+
+            const dx = e.clientX - startPointerPos.x;
+            const dy = e.clientY - startPointerPos.y;
+            const dist = Math.hypot(dx, dy);
+
+            // Drag threshold (8px movement required before drag starts)
+            if (!isPointerDragging && dist > 8) {
+                isPointerDragging = true;
+
+                // Create floating drag proxy element
+                dragProxyEl = activeDraggedCard.cloneNode(true);
+                dragProxyEl.className = 'drag-proxy bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-2xl border-2 border-white pointer-events-none fixed z-50 transition-none';
+                dragProxyEl.style.width = activeDraggedCard.offsetWidth + 'px';
+                dragProxyEl.style.left = e.clientX + 'px';
+                dragProxyEl.style.top = e.clientY + 'px';
+                dragProxyEl.style.transform = 'translate(-50%, -50%)';
+                document.body.appendChild(dragProxyEl);
+
+                activeDraggedCard.classList.add('opacity-30');
+            }
+
+            if (isPointerDragging && dragProxyEl) {
+                if (e.cancelable) e.preventDefault(); // Stop screen scroll during card move
+                dragProxyEl.style.left = e.clientX + 'px';
+                dragProxyEl.style.top = e.clientY + 'px';
+
+                // Check dropzone hover state
+                const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+                highlightDropZoneUnderPointer(elUnder);
+            }
+        }
+
+        function highlightDropZoneUnderPointer(elUnder) {
+            document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('hovered'));
+            if (!elUnder) return;
+
+            const zone = elUnder.closest('.drop-zone');
+            if (zone) {
+                zone.classList.add('hovered');
+            }
+        }
+
+        function handleGlobalPointerUp(e) {
+            if (!activeDraggedCard) return;
+
+            if (isPointerDragging) {
+                // Drag and drop release
+                const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+                const dropZone = elUnder ? elUnder.closest('.drop-zone') : null;
+                const itemPool = elUnder ? elUnder.closest('#itemPool') : null;
+
+                if (dropZone) {
+                    placeCardInZone(activeDraggedCard, dropZone);
+                } else if (itemPool) {
+                    returnCardToPool(activeDraggedCard);
+                } else {
+                    // Dropped in neutral space - return to pool
+                    returnCardToPool(activeDraggedCard);
+                }
+
+                if (dragProxyEl) {
+                    dragProxyEl.remove();
+                    dragProxyEl = null;
+                }
+
+                activeDraggedCard.classList.remove('opacity-30');
+                document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('hovered'));
+                clearSelection();
+                updateScoreBadge();
+            } else {
+                // Short tap/click -> Toggle Selection
+                handleCardTap(activeDraggedCard);
+            }
+
+            activeDraggedCard = null;
+            isPointerDragging = false;
+        }
+
+        function handleCardTap(card) {
+            if (selectedCard === card) {
+                clearSelection();
+            } else {
+                clearSelection();
+                selectedCard = card;
+                card.classList.add('ring-4', 'ring-blue-500', 'bg-blue-100', 'border-blue-500');
+            }
+        }
+
+        function handleDropZoneClick(e) {
+            const zone = e.currentTarget;
+
+            if (selectedCard) {
+                placeCardInZone(selectedCard, zone);
+                clearSelection();
+                updateScoreBadge();
+            } else {
+                const existingCard = zone.querySelector('.drag-item');
+                if (existingCard) {
+                    handleCardTap(existingCard);
+                }
+            }
+        }
+
+        function placeCardInZone(card, zone) {
+            // Move existing card back to pool if present
+            const existingCard = zone.querySelector('.drag-item');
+            if (existingCard && existingCard !== card) {
+                returnCardToPool(existingCard);
+            }
+
+            zone.innerHTML = '';
+            zone.appendChild(card);
+            card.classList.remove('opacity-30');
+
+            // Restore empty placeholders for zones that were left empty
+            restoreZonePlaceholders();
+        }
+
+        function returnCardToPool(card) {
+            const pool = document.getElementById('itemPool');
+            pool.appendChild(card);
+            card.classList.remove('opacity-30');
+            restoreZonePlaceholders();
+        }
+
+        function restoreZonePlaceholders() {
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                if (!zone.querySelector('.drag-item')) {
+                    zone.innerHTML = '<span class="text-xs text-slate-400 italic pointer-events-none">Hierhin ziehen / tippen</span>';
+                }
+            });
+        }
+
+        function clearSelection() {
+            if (selectedCard) {
+                selectedCard.classList.remove('ring-4', 'ring-blue-500', 'bg-blue-100', 'border-blue-500');
+                selectedCard = null;
+            }
+        }
+
+        function checkAnswers() {
+            clearSelection();
+            const zones = document.querySelectorAll('.drop-zone');
+            let correctCount = 0;
+            let total = zones.length;
+
+            zones.forEach(zone => {
+                const targetText = zone.dataset.correct;
+                const card = zone.querySelector('.drag-item');
+
+                zone.classList.remove('correct', 'incorrect');
+
+                if (card) {
+                    const cardText = card.dataset.text;
+                    if (cardText === targetText) {
+                        correctCount++;
+                        zone.classList.add('correct');
+                    } else {
+                        zone.classList.add('incorrect');
+                    }
+                } else {
+                    zone.classList.add('incorrect');
+                }
+            });
+
+            showFeedback(correctCount, total);
+            updateScoreBadge(correctCount);
+        }
+
+        function updateScoreBadge(count = null) {
+            const badge = document.getElementById('scoreBadge');
+            if (count === null) {
+                const zones = document.querySelectorAll('.drop-zone');
+                let filled = 0;
+                zones.forEach(z => { if (z.querySelector('.drag-item')) filled++; });
+                badge.textContent = `${filled} / 12 Bausteine platziert`;
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800';
+            } else {
+                badge.textContent = `${count} / 12 richtig zugeordnet`;
+                if (count === 12) {
+                    badge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800';
+                } else {
+                    badge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800';
+                }
+            }
+        }
+
+        function showFeedback(correct, total) {
+            const banner = document.getElementById('feedbackBanner');
+            const icon = document.getElementById('feedbackIcon');
+            const title = document.getElementById('feedbackTitle');
+            const text = document.getElementById('feedbackText');
+
+            banner.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-900', 'bg-amber-100', 'text-amber-900', 'bg-rose-100', 'text-rose-900');
+
+            if (correct === total) {
+                banner.classList.add('bg-emerald-100', 'text-emerald-900');
+                icon.className = 'fa-solid fa-trophy text-emerald-600 text-2xl';
+                title.textContent = 'Perfekt gelöst! (12/12)';
+                text.textContent = 'Hervorragend! Du hast alle Zuordnungen der Musterlösung exakt richtig gelöst.';
+            } else if (correct >= 8) {
+                banner.classList.add('bg-amber-100', 'text-amber-900');
+                icon.className = 'fa-solid fa-star-half-stroke text-amber-600 text-2xl';
+                title.textContent = `Gutes Ergebnis: ${correct} von ${total} richtig!`;
+                text.textContent = 'Achte auf die rot markierten Feldern und passe auf die Ablenker (Distraktoren) auf.';
+            } else {
+                banner.classList.add('bg-rose-100', 'text-rose-900');
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-600 text-2xl';
+                title.textContent = `${correct} von ${total} richtig.`;
+                text.textContent = 'Vergleiche die Beschriftungen in den Modell-Simulationen oben mit der Tabelle.';
+            }
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedbackBanner').classList.add('hidden');
+        }
+
+        function resetWorksheet() {
+            initWorksheet();
+        }
+
+        function showSolution() {
+            clearSelection();
+            const zones = document.querySelectorAll('.drop-zone');
+
+            zones.forEach(zone => {
+                const targetText = zone.dataset.correct;
+                const allCards = document.querySelectorAll('.drag-item');
+                let targetCard = Array.from(allCards).find(c => c.dataset.text === targetText);
+
+                if (targetCard) {
+                    zone.innerHTML = '';
+                    zone.appendChild(targetCard);
+                    zone.className = 'drop-zone correct border-2 border-dashed border-slate-300 rounded-xl p-2.5 min-h-[52px] flex items-center justify-center transition-all cursor-pointer';
+                }
+            });
+
+            updateScoreBadge(12);
+            showFeedback(12, 12);
+        }
+
+        window.onload = function() {
+            animateAll();
+            initWorksheet();
+        };
+    </script>
+</body>
+</html>
